@@ -1,7 +1,8 @@
-local CATCH_WAIT_TIME = 4
+local CATCH_WAIT_TIME = 5
 local Players = game:GetService("Players")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -113,6 +114,82 @@ local function findFishingUI()
     end
 
     return nil
+end
+
+
+
+-- AUTO MANAGE FULL BOAT FISH
+
+local function handleFullBoatFish()
+    local pg = player:WaitForChild("PlayerGui")
+
+    local swapGui = pg:FindFirstChild("NS_HoldFullSwap")
+    local releaseGui = pg:FindFirstChild("NS_ReleaseFish")
+
+    if not swapGui or not releaseGui then
+        return false
+    end
+
+    local swapRoot = swapGui:FindFirstChild("Root")
+    local releaseRoot = releaseGui:FindFirstChild("Root")
+
+    if not swapRoot or not releaseRoot then
+        return false
+    end
+
+    if not swapRoot.Visible or not releaseRoot.Visible then
+        return false
+    end
+
+    local sign = swapRoot:FindFirstChild("NS_HoldFullSwapSign")
+    local texts = sign and sign:FindFirstChild("Texts")
+    local why = texts and texts:FindFirstChild("Why")
+
+    local keyToPress
+
+    if why and string.find(why.Text, "ไม่มีตัวถูกกว่า", 1, true) then
+        keyToPress = Enum.KeyCode.Q
+        setInfo("FULL BOAT\nNo suitable fish to swap\nReleasing fish...")
+    else
+        keyToPress = Enum.KeyCode.F
+        setInfo("FULL BOAT\nBetter fish available\nSwapping fish...")
+    end
+
+    local success, err = pcall(function()
+        VirtualInputManager:SendKeyEvent(
+            true,
+            keyToPress,
+            false,
+            game
+        )
+
+        task.wait(4)
+
+        VirtualInputManager:SendKeyEvent(
+            false,
+            keyToPress,
+            false,
+            game
+        )
+    end)
+
+    -- ป้องกันปุ่มค้าง แม้เกิดข้อผิดพลาด
+    pcall(function()
+        VirtualInputManager:SendKeyEvent(
+            false,
+            keyToPress,
+            false,
+            game
+        )
+    end)
+
+    if not success then
+        warn("Fish management failed:", err)
+        return false
+    end
+
+    task.wait(0.5)
+    return true
 end
 
 
@@ -285,14 +362,43 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = 999
 gui.Parent = playerGui
 
+
 local panel = Instance.new("Frame")
-panel.Size = UDim2.fromOffset(330, 390)
-panel.Position = UDim2.fromOffset(20, 120)
-panel.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
+panel.Name = "MainPanel"
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Size = UDim2.fromOffset(360, 330)
+panel.Position = UDim2.new(0.5, 0, 0.5, 0)
+panel.BackgroundColor3 = Color3.fromRGB(15, 25, 40)
 panel.BorderSizePixel = 0
 panel.Parent = gui
 
-Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 10)
+-- จำกัดขนาดให้เหมาะกับมือถือและคอม
+local sizeLimit = Instance.new("UISizeConstraint")
+sizeLimit.MinSize = Vector2.new(0, 0)
+sizeLimit.MaxSize = Vector2.new(420, 360)
+sizeLimit.Parent = panel
+
+-- มุมโค้ง
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = UDim.new(0, 14)
+panelCorner.Parent = panel
+
+-- เส้นขอบสีฟ้า
+local panelStroke = Instance.new("UIStroke")
+panelStroke.Color = Color3.fromRGB(65, 170, 220)
+panelStroke.Thickness = 1.3
+panelStroke.Transparency = 0.25
+panelStroke.Parent = panel
+
+-- ไล่เฉดสีพื้นหลัง
+local panelGradient = Instance.new("UIGradient")
+panelGradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(23, 39, 59)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 21, 34))
+})
+panelGradient.Rotation = 90
+panelGradient.Parent = panel
+
 
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -40, 0, 38)
@@ -326,25 +432,91 @@ minimize.TextColor3 = Color3.new(1, 1, 1)
 minimize.BackgroundColor3 = Color3.fromRGB(75, 85, 110)
 minimize.Parent = panel
 
-Instance.new("UICorner", minimize).CornerRadius =
-    UDim.new(0, 8)
+local minimizeCorner = Instance.new("UICorner")
+minimizeCorner.CornerRadius = UDim.new(0, 8)
+minimizeCorner.Parent = minimize
 
 
-local on = Instance.new("TextButton")
-on.Size = UDim2.fromOffset(115, 34)
-on.Position = UDim2.fromOffset(15, 42)
-on.Text = "ON"
-on.BackgroundColor3 = Color3.fromRGB(35, 150, 75)
-on.TextColor3 = Color3.new(1, 1, 1)
-on.Parent = panel
+-- AUTO FISHING SWITCH
 
-local off = Instance.new("TextButton")
-off.Size = UDim2.fromOffset(115, 34)
-off.Position = UDim2.fromOffset(190, 42)
-off.Text = "OFF"
-off.BackgroundColor3 = Color3.fromRGB(180, 65, 65)
-off.TextColor3 = Color3.new(1, 1, 1)
-off.Parent = panel
+local switchButton = Instance.new("TextButton")
+switchButton.Name = "FishingSwitch"
+switchButton.Size = UDim2.fromOffset(116, 44)
+switchButton.Position = UDim2.fromOffset(15, 42)
+switchButton.BackgroundColor3 = Color3.fromRGB(65, 75, 90)
+switchButton.Text = ""
+switchButton.AutoButtonColor = false
+switchButton.Parent = panel
+
+local switchCorner = Instance.new("UICorner")
+switchCorner.CornerRadius = UDim.new(1, 0)
+switchCorner.Parent = switchButton
+
+local switchStroke = Instance.new("UIStroke")
+switchStroke.Color = Color3.fromRGB(110, 140, 165)
+switchStroke.Thickness = 1
+switchStroke.Parent = switchButton
+
+-- ข้อความ ON / OFF
+local switchText = Instance.new("TextLabel")
+switchText.Size = UDim2.fromScale(1, 1)
+switchText.BackgroundTransparency = 1
+switchText.Text = "OFF"
+switchText.TextColor3 = Color3.fromRGB(230, 235, 245)
+switchText.Font = Enum.Font.GothamBold
+switchText.TextSize = 13
+switchText.Parent = switchButton
+
+-- ปุ่มวงกลมที่เลื่อน
+local switchKnob = Instance.new("Frame")
+switchKnob.Size = UDim2.fromOffset(36, 36)
+switchKnob.Position = UDim2.fromOffset(4, 4)
+switchKnob.BackgroundColor3 = Color3.fromRGB(245, 248, 255)
+switchKnob.BorderSizePixel = 0
+switchKnob.ZIndex = 2
+switchKnob.Parent = switchButton
+
+local knobCorner = Instance.new("UICorner")
+knobCorner.CornerRadius = UDim.new(1, 0)
+knobCorner.Parent = switchKnob
+
+local knobStroke = Instance.new("UIStroke")
+knobStroke.Color = Color3.fromRGB(190, 205, 220)
+knobStroke.Thickness = 1
+knobStroke.Parent = switchKnob
+
+
+local function updateSwitch(state)
+    local knobPosition
+    local trackColor
+    local text
+
+    if state then
+        knobPosition = UDim2.fromOffset(76, 4)
+        trackColor = Color3.fromRGB(20, 170, 125)
+        text = "ON"
+    else
+        knobPosition = UDim2.fromOffset(4, 4)
+        trackColor = Color3.fromRGB(65, 75, 90)
+        text = "OFF"
+    end
+
+    switchText.Text = text
+
+    TweenService:Create(
+        switchKnob,
+        TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+        {Position = knobPosition}
+    ):Play()
+
+    TweenService:Create(
+        switchButton,
+        TweenInfo.new(0.22),
+        {BackgroundColor3 = trackColor}
+    ):Play()
+end
+
+
 
 -- FISH FORCE FILTER INPUT
 
@@ -386,14 +558,25 @@ info.TextXAlignment = Enum.TextXAlignment.Left
 info.TextYAlignment = Enum.TextYAlignment.Top
 info.Text = "Status: OFF"
 info.Parent = panel
+local infoCorner = Instance.new("UICorner")
+infoCorner.CornerRadius = UDim.new(0, 10)
+infoCorner.Parent = info
+
+
+-- SET INFO
 
 setInfo = function(message)
+    if info and info.Parent then
+        info.Text = message
+    end
+end
+
 
 -- MINIMIZE / RESTORE SYSTEM
 
 local minimized = false
 
-local normalSize = UDim2.fromOffset(330, 390)
+local normalSize = panel.Size
 local miniSize = UDim2.fromOffset(52, 52)
 
 local function setMinimized(state)
@@ -401,47 +584,56 @@ local function setMinimized(state)
 
     if minimized then
         panel.Size = miniSize
-        panel.BackgroundColor3 = Color3.fromRGB(35, 40, 55)
 
         title.Visible = false
         close.Visible = false
-        on.Visible = false
-        off.Visible = false
+        switchButton.Visible = false
         forceLabel.Visible = false
         forceInput.Visible = false
         info.Visible = false
 
-        minimize.Size = UDim2.fromOffset(46, 46)
-        minimize.Position = UDim2.fromOffset(3, 3)
-        minimize.Text = "🎣"
-        minimize.TextSize = 25
-        minimize.BackgroundColor3 = Color3.fromRGB(45, 100, 75)
+        minimize.Visible = true
+        
+minimize.Size = UDim2.fromOffset(46, 46)
+minimize.Position = UDim2.fromOffset(3, 3)
+minimize.Text = "N"
+minimize.TextSize = 27
+minimize.Font = Enum.Font.GothamBlack
+minimize.TextColor3 = Color3.fromRGB(15, 115, 195)
+minimize.BackgroundColor3 = Color3.fromRGB(220, 245, 255)
 
-        panel:FindFirstChildOfClass("UICorner").CornerRadius =
-            UDim.new(1, 0)
+panel.BackgroundColor3 = Color3.fromRGB(20, 145, 210)
+panelStroke.Color = Color3.fromRGB(80, 205, 255)
+minimizeCorner.CornerRadius = UDim.new(1, 0)
+
+
+        panelCorner.CornerRadius = UDim.new(1, 0)
 
     else
         panel.Size = normalSize
-        panel.BackgroundColor3 = Color3.fromRGB(30, 30, 38)
 
         title.Visible = true
         close.Visible = true
-        on.Visible = true
-        off.Visible = true
+        switchButton.Visible = true
         forceLabel.Visible = true
         forceInput.Visible = true
         info.Visible = true
 
+        minimize.Visible = true
         minimize.Size = UDim2.fromOffset(30, 30)
         minimize.Position = UDim2.new(1, -70, 0, 4)
         minimize.Text = "-"
         minimize.TextSize = 24
         minimize.BackgroundColor3 = Color3.fromRGB(75, 85, 110)
+        minimizeCorner.CornerRadius = UDim.new(0, 8)
+panelStroke.Color = Color3.fromRGB(65, 170, 220)
 
-        panel:FindFirstChildOfClass("UICorner").CornerRadius =
-            UDim.new(0, 10)
+        panelCorner.CornerRadius = UDim.new(0, 14)
     end
 end
+
+
+-- MINIMIZE BUTTON CLICK
 
 minimize.MouseButton1Click:Connect(function()
     setMinimized(not minimized)
@@ -497,11 +689,6 @@ UserInputService.InputChanged:Connect(function(input)
     end
 end)
 
-
-    if info and info.Parent then
-        info.Text = message
-    end
-end
 
 local function setPhase(newPhase)
     phase = newPhase
@@ -884,6 +1071,32 @@ resetTracking()
             break
         end
 
+        -- 7.5. MANAGE FULL BOAT FISH
+
+if isActive() then
+    local swapGui = playerGui:FindFirstChild("NS_HoldFullSwap")
+    local releaseGui = playerGui:FindFirstChild("NS_ReleaseFish")
+
+    if swapGui and releaseGui
+        and swapGui.Enabled
+        and releaseGui.Enabled then
+
+        setPhase("MANAGING BOAT FISH")
+
+        local success = handleFullBoatFish()
+
+        if not success then
+            setInfo("Fish management failed")
+            setMouseHeld(false)
+            unlockFishing()
+            task.wait(1)
+            continue
+        end
+
+        task.wait(0.5)
+    end
+end
+
         -- 8. NEXT CAST
         setPhase("NEXT CAST")
         setMouseHeld(false)
@@ -906,23 +1119,30 @@ resetTracking()
 end
 
 -- BUTTONS
-on.MouseButton1Click:Connect(function()
-    if enabled then return end
 
-    enabled = true
-    setPhase("STARTING")
-    resetTracking()
+-- SWITCH BUTTON
 
-    task.spawn(autoFishingLoop)
+switchButton.MouseButton1Click:Connect(function()
+
+    enabled = not enabled
+
+    updateSwitch(enabled)
+
+    if enabled then
+        setPhase("STARTING")
+        resetTracking()
+
+        task.spawn(autoFishingLoop)
+
+    else
+        setMouseHeld(false)
+        resetTracking()
+        setPhase("OFF")
+        setInfo("Status: OFF\nMonitor paused")
+    end
+
 end)
 
-off.MouseButton1Click:Connect(function()
-    enabled = false
-    setMouseHeld(false)
-    resetTracking()
-    setPhase("OFF")
-    setInfo("Status: OFF\nMonitor paused")
-end)
 
 close.MouseButton1Click:Connect(function()
     enabled = false
