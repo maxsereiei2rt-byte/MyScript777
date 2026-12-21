@@ -145,42 +145,23 @@ local function handleFullBoatFish()
     local texts = sign and sign:FindFirstChild("Texts")
     local why = texts and texts:FindFirstChild("Why")
 
-    local keyToPress
+    local button
 
     if why and string.find(why.Text, "ไม่มีตัวถูกกว่า", 1, true) then
-        keyToPress = Enum.KeyCode.Q
-        setInfo("FULL BOAT\nNo suitable fish to swap\nReleasing fish...")
+        button = releaseRoot:FindFirstChild("NS_ReleaseFishHit")
+        setInfo("FULL BOAT\nReleasing fish...")
     else
-        keyToPress = Enum.KeyCode.F
-        setInfo("FULL BOAT\nBetter fish available\nSwapping fish...")
+        button = swapRoot:FindFirstChild("NS_HoldFullSwapHit")
+        setInfo("FULL BOAT\nSwapping fish...")
+    end
+
+    if not button or not button:IsA("GuiButton") then
+        warn("Fish GUI button not found")
+        return false
     end
 
     local success, err = pcall(function()
-        VirtualInputManager:SendKeyEvent(
-            true,
-            keyToPress,
-            false,
-            game
-        )
-
-        task.wait(4)
-
-        VirtualInputManager:SendKeyEvent(
-            false,
-            keyToPress,
-            false,
-            game
-        )
-    end)
-
-    -- ป้องกันปุ่มค้าง แม้เกิดข้อผิดพลาด
-    pcall(function()
-        VirtualInputManager:SendKeyEvent(
-            false,
-            keyToPress,
-            false,
-            game
-        )
+        button:Activate()
     end)
 
     if not success then
@@ -191,6 +172,7 @@ local function handleFullBoatFish()
     task.wait(0.5)
     return true
 end
+
 
 
 
