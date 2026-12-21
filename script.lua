@@ -615,44 +615,45 @@ panelStroke.Color = Color3.fromRGB(65, 170, 220)
 end
 
 
--- MINIMIZE BUTTON CLICK
 
-minimize.MouseButton1Click:Connect(function()
-    setMinimized(not minimized)
-end)
-
-
--- DRAG UI (PC + MOBILE)
+-- MINIMIZE BUTTON CLICK + DRAG FIX
 
 local dragging = false
 local dragInput
 local dragStart
 local startPosition
+local wasDragged = false
 
 title.Active = true
-
-title.InputBegan:Connect(function(input)
-    
--- DRAG MINIMIZED BUTTON
 minimize.Active = true
 
-minimize.InputBegan:Connect(function(input)
-    if not minimized then
-        return
-    end
-
+local function startDrag(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
     or input.UserInputType == Enum.UserInputType.Touch then
 
         dragging = true
+        wasDragged = false
         dragStart = input.Position
         startPosition = panel.Position
+    end
+end
 
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
-            end
-        end)
+title.InputBegan:Connect(function(input)
+    if not minimized then
+        startDrag(input)
+    end
+end)
+
+minimize.InputBegan:Connect(function(input)
+    if minimized then
+        startDrag(input)
+    end
+end)
+
+title.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
     end
 end)
 
@@ -663,26 +664,41 @@ minimize.InputChanged:Connect(function(input)
     end
 end)
 
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-        or input.UserInputType == Enum.UserInputType.Touch then
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (
+        input == dragInput
+        or input.UserInputType == Enum.UserInputType.MouseMovement
+    ) then
 
-        dragging = true
-        dragStart = input.Position
-        startPosition = panel.Position
+        local delta = input.Position - dragStart
 
-        input.Changed:Connect(function()
-            if input.UserInputState == Enum.UserInputState.End then
-                dragging = false
-            end
-        end)
+        if delta.Magnitude > 6 then
+            wasDragged = true
+        end
+
+        panel.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
     end
 end)
 
-title.InputChanged:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch then
-        dragInput = input
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
     end
+end)
+
+minimize.MouseButton1Click:Connect(function()
+    if wasDragged then
+        wasDragged = false
+        return
+    end
+
+    setMinimized(not minimized)
 end)
 
 
