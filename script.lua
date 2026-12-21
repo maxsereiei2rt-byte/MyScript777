@@ -685,6 +685,36 @@ title.InputChanged:Connect(function(input)
     end
 end)
 
+
+-- DRAG MINIMIZED BUTTON
+minimize.Active = true
+
+minimize.InputBegan:Connect(function(input)
+    if not minimized then return end
+
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPosition = panel.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+minimize.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+
+
 UserInputService.InputChanged:Connect(function(input)
     if dragging and (
         input == dragInput
