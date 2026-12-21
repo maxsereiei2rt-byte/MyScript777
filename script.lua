@@ -127,6 +127,11 @@ local function handleFullBoatFish()
     local releaseGui = pg:FindFirstChild("NS_ReleaseFish")
 
     if not swapGui or not releaseGui then
+        warn("Full boat GUI missing")
+        return false
+    end
+
+    if not swapGui.Enabled or not releaseGui.Enabled then
         return false
     end
 
@@ -141,9 +146,17 @@ local function handleFullBoatFish()
         return false
     end
 
-    local sign = swapRoot:FindFirstChild("NS_HoldFullSwapSign")
-    local texts = sign and sign:FindFirstChild("Texts")
-    local why = texts and texts:FindFirstChild("Why")
+    -- ตรวจข้อความทั้งหมดภายในหน้าต่างสลับปลา
+    local noBetterFish = false
+
+    for _, obj in ipairs(swapRoot:GetDescendants()) do
+        if obj:IsA("TextLabel") or obj:IsA("TextButton") then
+            if string.find(obj.Text, "ไม่มีตัวถูกกว่า", 1, true) then
+                noBetterFish = true
+                break
+            end
+        end
+    end
 
     local swapButton =
         swapRoot:FindFirstChild("NS_HoldFullSwapHit")
@@ -151,26 +164,23 @@ local function handleFullBoatFish()
     local releaseButton =
         releaseRoot:FindFirstChild("NS_ReleaseFishHit")
 
-    local noBetterFish = why
-        and string.find(why.Text, "ไม่มีตัวถูกกว่า", 1, true)
-
     local button
 
     if noBetterFish then
         button = releaseButton
-        setInfo("FULL BOAT\nReleasing fish...")
+        setInfo("FULL BOAT\nNo better fish - Releasing...")
     else
         button = swapButton
         setInfo("FULL BOAT\nSwapping fish...")
     end
 
     if not button or not button:IsA("GuiButton") then
-        warn("Fish GUI button not found")
+        warn("Fish button not found")
         return false
     end
 
     if not button.Visible or not button.Active then
-        warn("Fish button is not active")
+        warn("Selected fish button is inactive")
         return false
     end
 
@@ -183,9 +193,10 @@ local function handleFullBoatFish()
         return false
     end
 
-    task.wait(0.5)
+    task.wait(0.8)
     return true
 end
+
 
 
 
