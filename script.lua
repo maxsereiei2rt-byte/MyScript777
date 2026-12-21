@@ -120,6 +120,7 @@ end
 
 -- AUTO MANAGE FULL BOAT FISH
 
+-- AUTO MANAGE FULL BOAT FISH
 local function handleFullBoatFish()
     local pg = player:WaitForChild("PlayerGui")
 
@@ -127,11 +128,6 @@ local function handleFullBoatFish()
     local releaseGui = pg:FindFirstChild("NS_ReleaseFish")
 
     if not swapGui or not releaseGui then
-        warn("Full boat GUI missing")
-        return false
-    end
-
-    if not swapGui.Enabled or not releaseGui.Enabled then
         return false
     end
 
@@ -146,58 +142,71 @@ local function handleFullBoatFish()
         return false
     end
 
-    -- ตรวจข้อความทั้งหมดภายในหน้าต่างสลับปลา
-    local noBetterFish = false
+    local sign = swapRoot:FindFirstChild("NS_HoldFullSwapSign")
+    local texts = sign and sign:FindFirstChild("Texts")
+    local why = texts and texts:FindFirstChild("Why")
 
-    for _, obj in ipairs(swapRoot:GetDescendants()) do
-        if obj:IsA("TextLabel") or obj:IsA("TextButton") then
-            if string.find(obj.Text, "ไม่มีตัวถูกกว่า", 1, true) then
-                noBetterFish = true
-                break
-            end
-        end
-    end
-
-    local swapButton =
-        swapRoot:FindFirstChild("NS_HoldFullSwapHit")
-
-    local releaseButton =
-        releaseRoot:FindFirstChild("NS_ReleaseFishHit")
+    local isNoCheaper =
+        why and string.find(why.Text, "ไม่มีตัวถูกกว่า", 1, true)
 
     local button
+    local holdTime
 
-    if noBetterFish then
-        button = releaseButton
-        setInfo("FULL BOAT\nNo better fish - Releasing...")
+    if isNoCheaper then
+        button = releaseRoot:FindFirstChild("NS_ReleaseFishHit")
+        holdTime = 5
+        setInfo("FULL BOAT\nReleasing fish...")
     else
-        button = swapButton
+        button = swapRoot:FindFirstChild("NS_HoldFullSwapHit")
+        holdTime = 0.15
         setInfo("FULL BOAT\nSwapping fish...")
     end
 
     if not button or not button:IsA("GuiButton") then
-        warn("Fish button not found")
         return false
     end
 
-    if not button.Visible or not button.Active then
-        warn("Selected fish button is inactive")
+    if not button.Visible then
         return false
     end
 
-    local success, err = pcall(function()
-        button:Activate()
+    local pos = button.AbsolutePosition
+    local size = button.AbsoluteSize
+
+    if size.X <= 0 or size.Y <= 0 then
+        return false
+    end
+
+    local inset = game:GetService("GuiService"):GetGuiInset()
+    local x = pos.X + size.X / 2
+    local y = pos.Y + size.Y / 2 + inset.Y
+
+    local pressed = false
+
+    local success = pcall(function()
+        VirtualInputManager:SendMouseButtonEvent(
+            x, y, 0, true, game, 0
+        )
+        pressed = true
+
+        task.wait(holdTime)
     end)
 
+    if pressed then
+        pcall(function()
+            VirtualInputManager:SendMouseButtonEvent(
+                x, y, 0, false, game, 0
+            )
+        end)
+    end
+
     if not success then
-        warn("Fish management failed:", err)
         return false
     end
 
-    task.wait(0.8)
+    task.wait(0.5)
     return true
 end
-
-
 
 
 
