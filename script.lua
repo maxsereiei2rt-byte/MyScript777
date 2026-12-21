@@ -116,13 +116,9 @@ local function findFishingUI()
     return nil
 end
 
-
-
--- AUTO MANAGE FULL BOAT FISH
-
 -- AUTO MANAGE FULL BOAT FISH
 local function handleFullBoatFish()
-    local pg = player:WaitForChild("PlayerGui")
+    local pg = playerGui
 
     local swapGui = pg:FindFirstChild("NS_HoldFullSwap")
     local releaseGui = pg:FindFirstChild("NS_ReleaseFish")
@@ -134,11 +130,7 @@ local function handleFullBoatFish()
     local swapRoot = swapGui:FindFirstChild("Root")
     local releaseRoot = releaseGui:FindFirstChild("Root")
 
-    if not swapRoot or not releaseRoot then
-        return false
-    end
-
-    if not swapRoot.Visible or not releaseRoot.Visible then
+    if not swapGui.Enabled or not swapRoot or not swapRoot.Visible then
         return false
     end
 
@@ -146,13 +138,19 @@ local function handleFullBoatFish()
     local texts = sign and sign:FindFirstChild("Texts")
     local why = texts and texts:FindFirstChild("Why")
 
-    local isNoCheaper =
-        why and string.find(why.Text, "ไม่มีตัวถูกกว่า", 1, true)
+    local isNoCheaper = why
+        and string.find(why.Text, "ไม่มีตัวถูกกว่า", 1, true)
 
     local button
     local holdTime
 
     if isNoCheaper then
+        if not releaseGui.Enabled
+            or not releaseRoot
+            or not releaseRoot.Visible then
+            return false
+        end
+
         button = releaseRoot:FindFirstChild("NS_ReleaseFishHit")
         holdTime = 5
         setInfo("FULL BOAT\nReleasing fish...")
@@ -162,11 +160,8 @@ local function handleFullBoatFish()
         setInfo("FULL BOAT\nSwapping fish...")
     end
 
-    if not button or not button:IsA("GuiButton") then
-        return false
-    end
-
-    if not button.Visible then
+    if not button or not button:IsA("GuiButton")
+        or not button.Visible then
         return false
     end
 
@@ -207,7 +202,6 @@ local function handleFullBoatFish()
     task.wait(0.5)
     return true
 end
-
 
 
 
