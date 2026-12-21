@@ -156,7 +156,7 @@ local function handleFullBoatFish()
         setInfo("FULL BOAT\nReleasing fish...")
     else
         button = swapRoot:FindFirstChild("NS_HoldFullSwapHit")
-        holdTime = 0.15
+        holdTime = 5
         setInfo("FULL BOAT\nSwapping fish...")
     end
 
