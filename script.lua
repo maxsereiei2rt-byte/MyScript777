@@ -145,18 +145,32 @@ local function handleFullBoatFish()
     local texts = sign and sign:FindFirstChild("Texts")
     local why = texts and texts:FindFirstChild("Why")
 
+    local swapButton =
+        swapRoot:FindFirstChild("NS_HoldFullSwapHit")
+
+    local releaseButton =
+        releaseRoot:FindFirstChild("NS_ReleaseFishHit")
+
+    local noBetterFish = why
+        and string.find(why.Text, "ไม่มีตัวถูกกว่า", 1, true)
+
     local button
 
-    if why and string.find(why.Text, "ไม่มีตัวถูกกว่า", 1, true) then
-        button = releaseRoot:FindFirstChild("NS_ReleaseFishHit")
+    if noBetterFish then
+        button = releaseButton
         setInfo("FULL BOAT\nReleasing fish...")
     else
-        button = swapRoot:FindFirstChild("NS_HoldFullSwapHit")
+        button = swapButton
         setInfo("FULL BOAT\nSwapping fish...")
     end
 
     if not button or not button:IsA("GuiButton") then
         warn("Fish GUI button not found")
+        return false
+    end
+
+    if not button.Visible or not button.Active then
+        warn("Fish button is not active")
         return false
     end
 
@@ -172,6 +186,7 @@ local function handleFullBoatFish()
     task.wait(0.5)
     return true
 end
+
 
 
 
