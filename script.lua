@@ -1165,9 +1165,7 @@ if isActive() then
     local swapGui = playerGui:FindFirstChild("NS_HoldFullSwap")
     local releaseGui = playerGui:FindFirstChild("NS_ReleaseFish")
 
-    if swapGui and releaseGui
-        and swapGui.Enabled
-        and releaseGui.Enabled then
+if swapGui and swapGui.Enabled then
 
         setPhase("MANAGING BOAT FISH")
 
