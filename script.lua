@@ -316,7 +316,7 @@ end
 
 
 
-local ROD_NAME = "Red reel rod"
+local ROD_NAME = "Reel rod"
 
 equipFishingRod = function()
     while isActive() do
